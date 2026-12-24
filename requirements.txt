@@ -1,0 +1,7 @@
+sentence-transformers
+psycopg[binary]
+pgvector
+requests
+beautifulsoup4
+python-dotenv
+pytest
