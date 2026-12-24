@@ -1,0 +1,19 @@
+import os
+
+import psycopg
+from dotenv import load_dotenv
+from pgvector.psycopg import register_vector
+
+load_dotenv()
+
+
+def get_connection():
+    conn = psycopg.connect(
+        host="localhost",
+        port=int(os.getenv("POSTGRES_PORT", "5434")),
+        user=os.environ["POSTGRES_USER"],
+        password=os.environ["POSTGRES_PASSWORD"],
+        dbname=os.environ["POSTGRES_DB"],
+    )
+    register_vector(conn)
+    return conn
