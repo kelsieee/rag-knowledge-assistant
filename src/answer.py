@@ -26,7 +26,7 @@ def answer(question: str, k: int = 5):
     context = "\n\n".join(f"[{i}] {c[0]}\n{c[2]}" for i, c in enumerate(chunks, 1))
     response = Anthropic().messages.create(
         model=MODEL,
-        max_tokens=500,
+        max_tokens=2000,
         system=SYSTEM_PROMPT,
         messages=[
             {"role": "user", "content": f"Context:\n{context}\n\nQuestion: {question}"}
@@ -34,6 +34,8 @@ def answer(question: str, k: int = 5):
     )
     sources = [(i, c[0], urls[c[0]]) for i, c in enumerate(chunks, 1)]
     text = "".join(b.text for b in response.content if b.type == "text")
+    if response.stop_reason == "max_tokens":
+        text += "\n\n[WARNING: answer was cut off at the token limit]"
     return text, sources, response.usage
 
 

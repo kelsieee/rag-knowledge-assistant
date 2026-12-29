@@ -52,3 +52,23 @@ of each method (c = 60). To set up keyword search, apply `scripts/schema_fts.sql
   so no method matching on the query's words can find it.
 - Net: hybrid is not better than vector on this test set. A difference of one or two queries is
   within noise with only 20 queries. I did not tune the fusion settings to these queries.
+
+## Week 10: answers with citations
+
+Claude Haiku 5.5, top 5 vector chunks, prompt v1 (answer only from numbered passages, cite them,
+say "I don't know" otherwise). 8 questions written and committed before running: 5 answerable, 3 out of scope.
+I checked claims against the cited passages by hand. Result: 6 correct, 2 partial, 0 wrong.
+
+What went wrong and what I changed:
+- **Truncated answers.** The first run used a 500-token limit, which cut an answer off mid-word
+  (the model's thinking appears to count toward it). I raised it to 2000 and added a visible warning when
+  an answer hits the limit. The first run is kept in `docs/answer-results-run1.md`.
+- **Retrieval crowding.** For "READ COMMITTED vs SERIALIZABLE", all 5 chunks came from one page and none
+  covered Read Committed. The model said so honestly instead of guessing (partial). Same pattern as retrieval misses #12 and #20.
+- **Uncited claim.** One answer added "link points to its parent", which is in no passage and affects which
+  direction the query walks the tree. Citations only help if you check them.
+- Smaller issues: a citation placed inside a code block; chunks starting mid-word in the character chunker.
+- Out-of-scope questions were all refused, including topics the model knows from training.
+
+Caveats: 8 questions, 5 written by someone other than me, scored by one person. This shows the prompt behaved
+on these cases, not that the assistant is reliable. I did not change the prompt or retrieval after seeing failures.
