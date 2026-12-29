@@ -13,8 +13,9 @@ CHAPTERS = {
     11: "indexes", 13: "mvcc", 14: "performance-tips", 15: "parallel-query",
     24: "maintenance", 25: "backup", 41: "plpgsql",
 }
-OUT = Path("data/sections.jsonl")
+OUT = Path("data/sections_blocks.jsonl")
 HEADERS = {"User-Agent": "rag-knowledge-assistant (learning project)"}
+BLOCK_TAGS = ["h1", "h2", "h3", "h4", "p", "pre", "li", "tr", "dt", "dd"]
 
 
 def get_soup(url):
@@ -38,9 +39,24 @@ def section_links(num, slug):
 def page_text(url):
     soup = get_soup(url)
     main = soup.find(id="docContent") or soup.body
-    for tag in main.select(".navheader, .navfooter"):
+    for tag in main.select(".navheader, .navfooter, .toc"):
         tag.decompose()
-    return main.get_text("\n", strip=True)
+    for a in main.find_all("a"):
+        if a.get_text(strip=True) == "#":
+            a.decompose()
+    blocks = []
+    for el in main.find_all(BLOCK_TAGS):
+        if el.find(BLOCK_TAGS):
+            continue
+        if el.name == "pre":
+            text = el.get_text().strip("\n")
+        elif el.name == "tr":
+            text = el.get_text(" | ", strip=True)
+        else:
+            text = " ".join(el.get_text().split())
+        if text:
+            blocks.append(text)
+    return "\n\n".join(blocks)
 
 
 def main():

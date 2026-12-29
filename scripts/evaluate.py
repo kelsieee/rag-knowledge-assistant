@@ -1,10 +1,10 @@
+import argparse
 from pathlib import Path
 
 from src.db import get_connection
 from src.search import search
 
 TESTS = Path("docs/manual-tests.md")
-OUT = Path("docs/results-baseline.md")
 K = 5
 
 
@@ -24,6 +24,12 @@ def parse_rows():
 
 
 def main():
+    parser = argparse.ArgumentParser(description="Score retrieval on the 20 test queries.")
+    parser.add_argument("--out", default="docs/results-latest.md")
+    parser.add_argument("--label", default="unlabelled run")
+    args = parser.parse_args()
+    out = Path(args.out)
+
     titles = all_titles()
     tests = parse_rows()
     table = [
@@ -32,6 +38,9 @@ def main():
     ]
     hits = 0
     scored = 0
+    first = 0
+    top3 = 0
+    rr_total = 0.0
     for num, query, expected_cell in tests:
         accepted = [t for t in titles if t in expected_cell]
         if not accepted:
@@ -42,6 +51,9 @@ def main():
         rank = next((i for i, t in enumerate(retrieved, 1) if t in accepted), None)
         hit = rank is not None
         hits += hit
+        first += rank == 1
+        top3 += rank is not None and rank <= 3
+        rr_total += 1 / rank if rank else 0
         unique = list(dict.fromkeys(retrieved))
         print(f"#{num:2d} {'HIT ' if hit else 'MISS'} rank={rank}  expected={accepted[0]}")
         if not hit:
@@ -50,14 +62,20 @@ def main():
             f"| {num} | {accepted[0]} | {rank or '-'} | {'; '.join(unique)} | {'yes' if hit else 'no'} |"
         )
 
-    summary = f"Hit rate (expected page in top {K} chunks): {hits}/{scored}"
+    summary = (
+        f"Hit rate (expected page in top {K} chunks): {hits}/{scored}\n"
+        f"Ranked first: {first}/{scored}\n"
+        f"In top 3: {top3}/{scored}\n"
+        f"MRR: {rr_total / scored:.2f}"
+    )
     print(summary)
     header = (
-        "# Baseline results\n\n"
-        "Model: all-MiniLM-L6-v2. Chunks: 800 characters, 100 overlap. "
-        f"Search: top {K} chunks by cosine distance.\n\n{summary}\n\n"
+        f"# Results: {args.label}\n\n"
+        f"Model: all-MiniLM-L6-v2. Search: top {K} chunks by cosine distance.\n\n"
+        f"{summary.replace(chr(10), '  ' + chr(10))}\n\n"
     )
-    OUT.write_text(header + "\n".join(table) + "\n", encoding="utf-8")
+    out.write_text(header + "\n".join(table) + "\n", encoding="utf-8")
+    print(f"Saved to {out}")
 
 
 if __name__ == "__main__":
