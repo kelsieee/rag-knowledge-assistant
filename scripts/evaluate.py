@@ -2,10 +2,13 @@ import argparse
 from pathlib import Path
 
 from src.db import get_connection
+from src.hybrid import hybrid_search
+from src.keyword import keyword_search
 from src.search import search
 
 TESTS = Path("docs/manual-tests.md")
 K = 5
+METHODS = {"vector": search, "keyword": keyword_search, "hybrid": hybrid_search}
 
 
 def all_titles():
@@ -27,6 +30,7 @@ def main():
     parser = argparse.ArgumentParser(description="Score retrieval on the 20 test queries.")
     parser.add_argument("--out", default="docs/results-latest.md")
     parser.add_argument("--label", default="unlabelled run")
+    parser.add_argument("--method", choices=METHODS, default="vector")
     args = parser.parse_args()
     out = Path(args.out)
 
@@ -47,7 +51,7 @@ def main():
             print(f"#{num}: no valid page title found in: {expected_cell}")
             continue
         scored += 1
-        retrieved = [row[0] for row in search(query, K)]
+        retrieved = [row[0] for row in METHODS[args.method](query, K)]
         rank = next((i for i, t in enumerate(retrieved, 1) if t in accepted), None)
         hit = rank is not None
         hits += hit
@@ -71,7 +75,7 @@ def main():
     print(summary)
     header = (
         f"# Results: {args.label}\n\n"
-        f"Model: all-MiniLM-L6-v2. Search: top {K} chunks by cosine distance.\n\n"
+        f"Method: {args.method}. Embedding model: all-MiniLM-L6-v2. Top {K} chunks.\n\n"
         f"{summary.replace(chr(10), '  ' + chr(10))}\n\n"
     )
     out.write_text(header + "\n".join(table) + "\n", encoding="utf-8")
