@@ -25,3 +25,10 @@ Model: all-MiniLM-L6-v2. Search: exact cosine distance.
 ## Next
 
 Test hybrid search (keyword plus vectors) and reranking against these same 20 queries.
+
+## Known limitation of the character chunker
+
+Chunks produced by the overlap can start in the middle of a word (for example "heck whether rows
+were returned"). Found by inspecting random rows. It does not obviously hurt retrieval, but it looks
+bad if chunk text is shown in a cited answer. The block-aware chunker starts chunks at paragraph
+boundaries and does not have this problem. The baseline was left unchanged so its numbers stay comparable.
