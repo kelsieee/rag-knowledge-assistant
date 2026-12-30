@@ -25,8 +25,8 @@ def load_chunks(data: Path, chunker, size: int, overlap: int):
 
 def main():
     parser = argparse.ArgumentParser(description="Chunk, embed and store the docs.")
-    parser.add_argument("--data", default="data/sections.jsonl")
-    parser.add_argument("--chunker", choices=CHUNKERS, default="chars")
+    parser.add_argument("--data", default="data/sections_blocks.jsonl")
+    parser.add_argument("--chunker", choices=CHUNKERS, default="blocks")
     parser.add_argument("--size", type=int, default=800)
     parser.add_argument("--overlap", type=int, default=100)
     args = parser.parse_args()
