@@ -2,8 +2,8 @@
  
 Ask a question about PostgreSQL and get an answer with numbered citations, drawn only from the official documentation. If the documentation doesn't cover the question, it says "I don't know" instead of guessing.
  
-<!-- demo video goes here -->
- 
+https://github.com/user-attachments/assets/46a434a4-1fd5-4786-a8b9-7f65e305d4fa
+
 Stack: Python 3.11, PostgreSQL + pgvector, sentence-transformers (all-MiniLM-L6-v2), Claude Haiku 5.5, FastAPI, Streamlit, Docker Compose, Langfuse (optional tracing).
  
 ## How it works
