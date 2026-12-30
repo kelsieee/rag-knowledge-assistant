@@ -14,6 +14,7 @@ class Source(BaseModel):
     passage: int
     title: str
     url: str
+    text: str
 
 
 class AskResponse(BaseModel):
@@ -33,7 +34,7 @@ def ask(request: AskRequest):
     text, sources, usage = answer(request.question)
     return AskResponse(
         answer=text,
-        sources=[Source(passage=i, title=t, url=u) for i, t, u in sources],
+        sources=[Source(**s) for s in sources],
         input_tokens=usage.input_tokens,
         output_tokens=usage.output_tokens,
     )

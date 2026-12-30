@@ -25,7 +25,7 @@ def test_ask_returns_answer_and_sources(monkeypatch):
     usage = SimpleNamespace(input_tokens=10, output_tokens=5)
     fake = lambda question: (
         "Use a WHERE clause [1]",
-        [(1, "11.8. Partial Indexes", "https://example.com/partial")],
+        [{"passage": 1, "title": "11.8. Partial Indexes", "url": "https://example.com/partial", "text": "A partial index covers some rows."}],
         usage,
     )
     monkeypatch.setattr("app.main.answer", fake)
@@ -36,4 +36,5 @@ def test_ask_returns_answer_and_sources(monkeypatch):
     body = response.json()
     assert body["answer"] == "Use a WHERE clause [1]"
     assert body["sources"][0]["title"] == "11.8. Partial Indexes"
+    assert body["sources"][0]["text"] == "A partial index covers some rows."
     assert body["input_tokens"] == 10

@@ -22,7 +22,7 @@ def main():
         text, sources, usage = answer(question)
         cost = usage.input_tokens * 0.10 / 1e6 + usage.output_tokens * 0.50 / 1e6
         total_cost += cost
-        pages = list(dict.fromkeys(title for _, title, _ in sources))
+        pages = list(dict.fromkeys(s["title"] for s in sources))
         refused = text.strip().startswith("I don't know")
         if kind == "answerable":
             retrieved = "yes" if expected in pages else "NO"

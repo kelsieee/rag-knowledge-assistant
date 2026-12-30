@@ -29,9 +29,9 @@ if st.button("Ask") and question.strip():
     st.markdown(data["answer"])
 
     if not data["answer"].strip().startswith("I don't know"):
-        pages = {}
+        st.subheader("Sources")
         for source in data["sources"]:
-            pages.setdefault((source["title"], source["url"]), []).append(source["passage"])
-        with st.expander("Sources"):
-            for (title, url), numbers in pages.items():
-                st.markdown(f"- [{title}]({url}) (passages {', '.join(map(str, numbers))})")
+            label = f"[{source['passage']}] {source['title']}"
+            with st.expander(label):
+                st.write(source["text"])
+                st.markdown(f"[Open the full page]({source['url']})")

@@ -32,7 +32,10 @@ def answer(question: str, k: int = 5):
             {"role": "user", "content": f"Context:\n{context}\n\nQuestion: {question}"}
         ],
     )
-    sources = [(i, c[0], urls[c[0]]) for i, c in enumerate(chunks, 1)]
+    sources = [
+        {"passage": i, "title": c[0], "url": urls[c[0]], "text": c[2]}
+        for i, c in enumerate(chunks, 1)
+    ]
     text = "".join(b.text for b in response.content if b.type == "text")
     if response.stop_reason == "max_tokens":
         text += "\n\n[WARNING: answer was cut off at the token limit]"
@@ -46,8 +49,8 @@ if __name__ == "__main__":
     print(text)
     if not text.strip().startswith("I don't know"):
         pages: dict[tuple[str, str], list[int]] = {}
-        for i, title, url in sources:
-            pages.setdefault((title, url), []).append(i)
+        for s in sources:
+            pages.setdefault((s["title"], s["url"]), []).append(s["passage"])
         print("\nSources:")
         for (title, url), nums in pages.items():
             print(f"  {title} (passages {', '.join(map(str, nums))}) - {url}")
