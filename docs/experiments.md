@@ -72,3 +72,25 @@ What went wrong and what I changed:
 
 Caveats: 8 questions, 5 written by someone other than me, scored by one person. This shows the prompt behaved
 on these cases, not that the assistant is reliable. I did not change the prompt or retrieval after seeing failures.
+
+## Week 11: answer tests on the v0.1.0 chunker
+
+v0.1.0 uses the paragraph-aware chunker (800/100) by default. I chose it so a fresh clone can reproduce the numbers, not because it answers better. The same 8 questions and the same scoring rule as Week 10 were re-run and scored by hand (`docs/answer-tests.md`, `docs/answer-results.md`).
+
+| Chunker | Correct | Partial | Wrong |
+|---|---|---|---|
+| Character, 800/100 (`answer-results-chars800.md`) | 6 | 2 | 0 |
+| Paragraph-aware, 800/100 (v0.1.0) | 5 | 2 | 1 |
+
+What went wrong:
+- **#1 (READ COMMITTED vs SERIALIZABLE): wrong.** The right page was retrieved, but all 5 chunks described SERIALIZABLE and none described READ COMMITTED. The model refused, which was honest given what it was shown. This is a retrieval failure, not a model failure.
+- **#4 (child table inheritance): partial.** Every claim was supported, but the answer presented the generated-column point as an exception to inheritance when it is an example of it.
+- **#7 (out of scope): partial.** It answered with two verbatim quotes about `pg_hba.conf` instead of refusing. Across 3 runs it refused once, so it is the only unstable question; the other 7 behaved the same in all 3 runs. The corpus mentions `pg_hba.conf` in passing, so this was a weak out-of-scope test.
+
+What this says about my evaluation:
+- The Hit@5 metric works at page level. #1 was a hit on paper but the useful chunk was missing. #5 was a miss on paper (expected page 15.3 not retrieved) but was answered correctly from 15.1.
+- With 8 questions, one question is 12.5 points. The difference between the two chunkers is within noise. I do not claim the paragraph chunker is better or worse for answers.
+- 5 of the 8 questions were drafted with an AI assistant. All were fixed before running. None were edited after seeing results, and the prompt and retrieval were not changed to fix them.
+- Citations sometimes land inside or right after code blocks. Fix for v0.2: prompt rule that citations go after a sentence, never inside code.
+
+Files: `docs/answer-results-blocks800-run1.md` (scored), `-run2.md`, `-run3.md` (stability runs, unscored).

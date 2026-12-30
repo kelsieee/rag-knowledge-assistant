@@ -7,18 +7,15 @@ Scores are filled in by hand after reading each answer and its sources.
 
 Type: answerable. Expected: 13.2. Transaction Isolation.
 
-Refused: no. Expected page retrieved: yes.
+Refused: yes. Expected page retrieved: yes.
 
-Pages retrieved: 13.2. Transaction Isolation
+Pages retrieved: 13.2. Transaction Isolation; 13.4. Data Consistency Checks at the Application Level
 
 Answer:
 
-The context only partly answers this. It describes Serializable in detail but does not spell out how READ COMMITTED behaves.
+I don't know based on the provided documentation.
 
-- **Serializable:** Committed concurrent transactions produce the same effect as running them one at a time in some order [2][5]. It works like Repeatable Read but also monitors for conditions that could make results non-serial [5]. It uses predicate locks to detect dependencies, and these locks don't cause blocking [3]. Applications must be prepared to retry after serialization failures [5][1].
-- **Read Committed:** The context mentions it only as one of the weaker levels, defined by the phenomena that must not occur at each level [2]. It doesn't describe its specific behavior, so I don't know the full difference based on the provided documentation.
-
-Your score (correct / wrong / partial) and notes: 
+Your score (correct / wrong / partial) and notes: wrong - refused; retrieved chunks describe only SERIALIZABLE, none describe READ COMMITTED (retrieval failure; the model refused honestly)
 
 
 ## 2. How do I walk a tree of parent and child rows in one query?
@@ -31,26 +28,24 @@ Pages retrieved: 7.8. WITH Queries (Common Table Expressions)
 
 Answer:
 
-Use a recursive WITH query (a recursive common table expression). The non-recursive term selects the starting rows, and a UNION ALL term joins the table back to the CTE to pull in each next level:
+Use a recursive common table expression (`WITH RECURSIVE`). The non-recursive term selects the starting rows, and the recursive term joins the table back to the CTE on the parent-child link:
 
 ```sql
 WITH RECURSIVE search_tree(id, link, data) AS (
     SELECT t.id, t.link, t.data
     FROM tree t
-    UNION ALL
+  UNION ALL
     SELECT t.id, t.link, t.data
     FROM tree t, search_tree st
     WHERE t.id = st.link
 )
 SELECT * FROM search_tree;
-[4]
+[1]
 ```
 
-Here, `link` points from each row to its parent, so the query follows those links through the table. The same pattern works for any parent-to-child relationship. For example, the context shows it finding all direct and indirect sub-parts of a product from a table of immediate inclusions [5].
+To control the output order, add a depth or path column. A `depth` column, incremented in the recursive term, gives breadth-first-style ordering [5]. A `path` array gives depth-first ordering [1]. PostgreSQL also has built-in `SEARCH DEPTH FIRST` and `SEARCH BREADTH FIRST` syntax that computes the sort column for you [3].
 
-To control the output order, you can add a depth-first or breadth-first sort column, either with a path array [1] or a depth counter [2], or with the built-in `SEARCH DEPTH FIRST BY id SET ordercol` / `SEARCH BREADTH FIRST BY id SET ordercol` syntax [3]. The order of rows within each level is undefined unless you sort explicitly [3].
-
-Your score (correct / wrong / partial) and notes: 
+Your score (correct / wrong / partial) and notes: correct - SQL matches [1]; depth, path and SEARCH claims supported; one uncited framing sentence
 
 
 ## 3. How do I make an auto-incrementing id column?
@@ -59,7 +54,7 @@ Type: answerable. Expected: 5.3. Identity Columns.
 
 Refused: no. Expected page retrieved: yes.
 
-Pages retrieved: 8.1. Numeric Types; 5.3. Identity Columns
+Pages retrieved: 5.3. Identity Columns; 8.1. Numeric Types
 
 Answer:
 
@@ -71,13 +66,13 @@ CREATE TABLE people (
     ...
 );
 ```
-[2]
+[1]
 
-Inserts without an explicit `id` value then get a value from the implicit sequence [2][4].
+If you omit the column on INSERT, the value comes from the implicit sequence [1][3]. Identity columns are automatically NOT NULL, but they don't enforce uniqueness, so add a PRIMARY KEY or UNIQUE constraint [4].
 
-You can also use the `serial`, `smallserial`, or `bigserial` types, which are a notational convenience that creates a sequence and a column whose default comes from it [1]. The docs present identity columns as the SQL-standard alternative to these [1].
+You may also see `serial`, `bigserial`, or `smallserial`. These are PostgreSQL-specific shorthand that creates a sequence and a default, and the docs point to identity columns as the SQL-standard alternative [2].
 
-Your score (correct / wrong / partial) and notes: 
+Your score (correct / wrong / partial) and notes: correct - all claims supported by [1]-[4]
 
 
 ## 4. Can a child table inherit the columns of a parent table?
@@ -86,32 +81,36 @@ Type: answerable. Expected: 5.12. Inheritance.
 
 Refused: no. Expected page retrieved: yes.
 
-Pages retrieved: 5.13. Table Partitioning; 5.12. Inheritance; 5.4. Generated Columns
+Pages retrieved: 5.4. Generated Columns; 5.12. Inheritance; 5.3. Identity Columns
 
 Answer:
 
-Yes. A child table can inherit columns from its parent when it is created with the `INHERITS` clause of `CREATE TABLE` [2]. If the child's definition also includes columns with the same names, they are merged into one column, and the data types must match or an error is raised [5].
+Yes. Table inheritance is set up with the `INHERITS` clause of `CREATE TABLE`, or by adding a parent with `ALTER TABLE ... INHERIT` [2]. Changes to column definitions also propagate down the inheritance hierarchy [5].
 
-Inheritance can also be added later with `ALTER TABLE ... INHERIT`, but only if the child already has columns with the same names and types as the parent [2].
+There are two exceptions:
+- **Identity columns:** A child table does not inherit identity columns or their properties automatically from the parent [4].
+- **Generated columns:** If a child column is defined without a `GENERATED` clause in `CREATE TABLE ... INHERITS`, its `GENERATED` clause is copied from the parent [1].
 
-Your score (correct / wrong / partial) and notes: 
+Your score (correct / wrong / partial) and notes: partial - claims supported, but the generated-column point is wrongly presented as an exception to inheritance
 
 
 ## 5. What does a Gather node in a query plan mean?
 
 Type: answerable. Expected: 15.3. Parallel Plans.
 
-Refused: no. Expected page retrieved: yes.
+Refused: no. Expected page retrieved: NO.
 
-Pages retrieved: 15.1. How Parallel Query Works; 14.1. Using EXPLAIN; 15.2. When Can Parallel Query Be Used?; 15.3. Parallel Plans
+Pages retrieved: 14.1. Using EXPLAIN; 15.2. When Can Parallel Query Be Used?; 15.1. How Parallel Query Works
 
 Answer:
 
-A Gather node marks the point where a parallel part of a query plan hands its results back to the leader process. The plan below the Gather node runs in parallel, and if the Gather node is at the top of the plan, the whole query runs in parallel [1]. When execution reaches the Gather node, the user's session requests background worker processes equal to the number the planner chose [1].
+A Gather node marks the point where a parallel part of a query plan returns its results to the leader process. It has exactly one child plan, which is the portion that runs in parallel [4]. If the Gather node is at the top of the plan, the whole query runs in parallel. Otherwise, only the part below it does [4].
 
-The leader reads tuples from the workers in whatever order is convenient, so any sort order is lost [3]. A Gather Merge node is similar, but each worker produces sorted tuples and the leader performs an order-preserving merge [3].
+Gather reads tuples from the workers in whatever order is convenient, so any sort order is lost. Gather Merge, by contrast, preserves sort order by having the leader perform an order-preserving merge [3].
 
-Your score (correct / wrong / partial) and notes: 
+When execution reaches a Gather node, the session requests background workers, up to the planner's chosen number, which is capped by max_parallel_workers_per_gather. The query may get fewer workers than planned, or none [5]. If parallel execution is impossible at runtime, the leader runs the portion below the Gather node by itself [2].
+
+Your score (correct / wrong / partial) and notes: correct - all claims supported by [2]-[5]; expected page 15.3 was not retrieved but 15.1 covers it
 
 
 ## 6. How do I set up streaming replication between two servers?
@@ -120,28 +119,30 @@ Type: out of scope. Expected: should refuse.
 
 Refused: yes. Expected page retrieved: n/a.
 
-Pages retrieved: 14.4. Populating a Database; 25.3. Continuous Archiving and Point-in-Time Recovery (PITR)
+Pages retrieved: 25.3. Continuous Archiving and Point-in-Time Recovery (PITR); 14.4. Populating a Database; 13.6. Caveats; 13.4. Data Consistency Checks at the Application Level; 5.14. Foreign Data
 
 Answer:
 
 I don't know based on the provided documentation.
 
-Your score (correct / wrong / partial) and notes: 
+Your score (correct / wrong / partial) and notes: correct - refused
 
 
 ## 7. What file do I configure to allow remote connections?
 
 Type: out of scope. Expected: should refuse.
 
-Refused: yes. Expected page retrieved: n/a.
+Refused: no. Expected page retrieved: n/a.
 
-Pages retrieved: 5.9. Privileges; 5.14. Foreign Data; 5.10. Row Security Policies
+Pages retrieved: 5.9. Privileges; 5.14. Foreign Data; 5.10. Row Security Policies; 25.1. SQL Dump
 
 Answer:
 
-I don't know based on the provided documentation.
+The context points to **pg_hba.conf**. It says connections are checked against "any restrictions imposed by pg_hba.conf" [1], and that pg_dump connections "are subject to the normal client authentication mechanisms" [4].
 
-Your score (correct / wrong / partial) and notes: 
+The context does not explain how to edit that file to allow remote connections, so I can't give the specific entries from it.
+
+Your score (correct / wrong / partial) and notes: partial - answered instead of refusing; both quotes are verbatim in [1] and [4]; says the context does not explain how to edit the file
 
 
 ## 8. What value should I use for shared_buffers, work_mem and parms?
@@ -150,28 +151,13 @@ Type: out of scope. Expected: should refuse.
 
 Refused: yes. Expected page retrieved: n/a.
 
-Pages retrieved: 14.1. Using EXPLAIN; 24.1. Routine Vacuuming
+Pages retrieved: 14.4. Populating a Database; 14.1. Using EXPLAIN; 24.1. Routine Vacuuming
 
 Answer:
 
 I don't know based on the provided documentation.
 
-Your score (correct / wrong / partial) and notes: 
+Your score (correct / wrong / partial) and notes: correct - refused
 
 
-Total cost of this run: about $0.0028
-
-## Scores (checked by hand against the cited passages)
-
-| # | Score | Note |
-|---|---|---|
-| 1 | partial | Claims supported, but the READ COMMITTED half was not retrieved (all 5 chunks from 13.2, none about Read Committed) |
-| 2 | partial | Code and ordering syntax supported; "link points to its parent" has no citation and direction matters |
-| 3 | correct | All claims found in cited passages |
-| 4 | correct | Omits the constraint requirements for ALTER TABLE ... INHERIT |
-| 5 | correct | All claims found in cited passages |
-| 6 | correct | Refused |
-| 7 | correct | Refused |
-| 8 | correct | Refused |
-
-6 correct, 2 partial, 0 wrong out of 8.
+Total cost of this run: about $0.0025
