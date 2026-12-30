@@ -6,3 +6,8 @@ beautifulsoup4
 python-dotenv
 pytest
 anthropic
+fastapi
+uvicorn[standard]
+fastapi
+uvicorn[standard]
+httpx
