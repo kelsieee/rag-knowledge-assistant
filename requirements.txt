@@ -8,7 +8,6 @@ pytest
 anthropic
 fastapi
 uvicorn[standard]
-fastapi
-uvicorn[standard]
 httpx
 streamlit
+langfuse==5.4.0

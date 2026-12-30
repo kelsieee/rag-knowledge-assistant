@@ -2,6 +2,7 @@ from pathlib import Path
 
 from anthropic import Anthropic
 from dotenv import load_dotenv
+from langfuse import get_client, observe
 
 from src.db import get_connection
 from src.search import search
@@ -20,6 +21,7 @@ def urls_for(titles: list[str]) -> dict[str, str]:
     return dict(rows)
 
 
+@observe(name="ask")
 def answer(question: str, k: int = 5):
     chunks = search(question, k)
     urls = urls_for([c[0] for c in chunks])
@@ -54,5 +56,6 @@ if __name__ == "__main__":
         print("\nSources:")
         for (title, url), nums in pages.items():
             print(f"  {title} (passages {', '.join(map(str, nums))}) - {url}")
+    get_client().flush()
     cost = usage.input_tokens * 0.10 / 1e6 + usage.output_tokens * 0.50 / 1e6
     print(f"\nTokens: {usage.input_tokens} in, {usage.output_tokens} out (about ${cost:.5f})")
