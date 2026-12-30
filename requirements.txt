@@ -11,3 +11,4 @@ uvicorn[standard]
 fastapi
 uvicorn[standard]
 httpx
+streamlit
