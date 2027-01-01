@@ -11,3 +11,5 @@ uvicorn[standard]
 httpx
 streamlit
 langfuse==5.4.0
+langchain-core==1.9.8
+langchain-anthropic==1.9.3

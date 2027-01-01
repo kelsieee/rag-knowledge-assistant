@@ -1,7 +1,12 @@
 from fastapi import FastAPI
 from pydantic import BaseModel, Field
 
-from src.answer import answer
+import os
+
+if os.getenv("USE_LANGCHAIN") == "1":
+    from src.langchain_impl.answer import answer
+else:
+    from src.answer import answer
 
 app = FastAPI(title="rag-knowledge-assistant")
 
