@@ -4,6 +4,9 @@ from langchain_anthropic import ChatAnthropic
 from langchain_core.messages import SystemMessage
 from langchain_core.prompts import ChatPromptTemplate
 
+from langfuse import observe
+from langfuse.langchain import CallbackHandler
+
 from src.answer import urls_for
 from src.langchain_impl.chain import SYSTEM, format_docs
 from src.langchain_impl.retriever import PlainSearchRetriever
@@ -27,11 +30,13 @@ def message_text(msg):
     )
 
 
+@observe(name="ask-langchain")
 def answer(question: str, k: int = 5):
-    docs = PlainSearchRetriever(k=k).invoke(question)
+    config = {"callbacks": [CallbackHandler()]}
+    docs = PlainSearchRetriever(k=k).invoke(question, config=config)
     urls = urls_for([d.metadata["title"] for d in docs])
     msg = (PROMPT | LLM).invoke(
-        {"context": format_docs(docs), "question": question}
+        {"context": format_docs(docs), "question": question}, config=config
     )
     text = message_text(msg)
     if msg.response_metadata.get("stop_reason") == "max_tokens":

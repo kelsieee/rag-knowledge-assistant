@@ -38,7 +38,21 @@ most of the time is Claude generating text.
 
 ## Traces
 
-TODO (week 12, step 5): compare the Langfuse traces of both versions.
+Same question through both versions, viewed in Langfuse (1 Jan 2027):
+
+| | Plain (`ask`) | LangChain (`ask-langchain`) |
+|---|---|---|
+| Steps visible | 1: the Claude call | 6: retriever, chain, prompt template, model wrapper, Claude call, top level |
+| Claude call | 3.17s of 5.84s total | 2.68s of 2.84s total |
+| Cost of the call | about $0.00038 | about $0.00037 |
+
+- The plain trace does not show `search()` as its own step: 2.67s of the 5.84s is
+  unexplained. It would need `@observe` on `search()`.
+- LangChain's callback handler traces each step (retriever, prompt, model) with no extra
+  code per step.
+- The plain run looked slower only because it ran first and loaded the embedding model on
+  its first search. Retrieval itself took 0.09s once warm.
+- About 95% of the time in both versions is Claude generating the answer.
 
 ## My opinion (draft, edit in my own words)
 
@@ -48,5 +62,7 @@ TODO (week 12, step 5): compare the Langfuse traces of both versions.
   plain outputs.
 - It would start to pay off when swapping model providers often, or when the workflow
   grows into branches and loops (LangGraph, week 13).
+- LangChain gave step-by-step traces with no extra code; in plain code I would add
+  `@observe` to each step I want to see.
 - I would use plain code for a simple RAG endpoint and LangChain or LangGraph for
   agent-style workflows.
